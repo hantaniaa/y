@@ -1,6 +1,5 @@
 package id.ac.itb.stei.simfasor.controller;
 
-import id.ac.itb.stei.simfasor.util.Database;
 import id.ac.itb.stei.simfasor.model.Lapangan;
 
 import java.sql.Timestamp;
@@ -54,6 +53,30 @@ public class LapanganController {
     public LapanganController() {
         this.listLapangan = new ArrayList<>();
         this.idCounter = 0;
+        initDataSampel();
+    }
+
+    // -------------------------------------------------------------------------
+    // Sample Data Initiation
+    // -------------------------------------------------------------------------
+
+    /**
+     * Memuat data lapangan sampel sesuai tampilan UI pada dokumen perancangan.
+     * Data ini hanya digunakan untuk demonstrasi sebelum integrasi database.
+     */
+    private void initDataSampel() {
+        tambahLapangan(new Lapangan(
+                generateIdBaru(),
+                "Lapangan Futsal A",
+                "Lapangan futsal indoor berstandar nasional",
+                150_000,
+                Lapangan.STATUS_TERSEDIA));
+        tambahLapangan(new Lapangan(
+                generateIdBaru(),
+                "Lapangan Basket Indoor",
+                "Lapangan basket indoor dengan tribun penonton",
+                200_000,
+                Lapangan.STATUS_PERBAIKAN));
     }
 
     // -------------------------------------------------------------------------
@@ -93,10 +116,6 @@ public class LapanganController {
         }
 
         listLapangan.add(lapangan);
-        // Persist ke database jika tersedia
-        try {
-            id.ac.itb.stei.simfasor.util.Database.getInstance().saveLapangan(lapangan);
-        } catch (Exception ignored) {}
         LOGGER.log(Level.INFO, "Lapangan berhasil ditambahkan: {0}", lapangan);
         return true;
     }
@@ -147,9 +166,6 @@ public class LapanganController {
                 lapangan.setTarifPerJam(dataBaru.getTarifPerJam());
                 lapangan.setStatus(dataBaru.getStatus());
                 lapangan.setUpdatedAt(new Timestamp(System.currentTimeMillis()));
-                try {
-                    Database.getInstance().saveLapangan(lapangan);
-                } catch (Exception ignored) {}
                 LOGGER.log(Level.INFO, "Lapangan {0} berhasil diperbarui.", id);
                 return true;
             }
@@ -174,9 +190,6 @@ public class LapanganController {
 
         boolean dihapus = listLapangan.removeIf(l -> l.getIdLapangan().equals(id));
         if (dihapus) {
-            try {
-                Database.getInstance().deleteLapangan(id);
-            } catch (Exception ignored) {}
             LOGGER.log(Level.INFO, "Lapangan {0} berhasil dihapus.", id);
         } else {
             LOGGER.log(Level.WARNING, "Lapangan dengan ID {0} tidak ditemukan saat hapus.", id);
@@ -228,23 +241,6 @@ public class LapanganController {
      */
     public int getJumlahLapangan() {
         return listLapangan.size();
-    }
-
-    public void loadFromDatabase(java.util.List<Lapangan> daftar) {
-        this.listLapangan.clear();
-        if (daftar != null) this.listLapangan.addAll(daftar);
-        // update idCounter based on existing ids like LAP%03d
-        int max = 0;
-        for (Lapangan l : listLapangan) {
-            String id = l.getIdLapangan();
-            if (id != null && id.toUpperCase().startsWith("LAP")) {
-                try {
-                    int v = Integer.parseInt(id.substring(3));
-                    if (v > max) max = v;
-                } catch (Exception ignored) {}
-            }
-        }
-        this.idCounter = max;
     }
 
     // -------------------------------------------------------------------------

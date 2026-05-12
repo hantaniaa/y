@@ -1,85 +1,54 @@
 package id.ac.itb.stei.simfasor.controller;
 
 import id.ac.itb.stei.simfasor.model.Laporan;
+import id.ac.itb.stei.simfasor.model.Reservasi;
 import id.ac.itb.stei.simfasor.model.Lapangan;
 import id.ac.itb.stei.simfasor.model.Penyewa;
-import id.ac.itb.stei.simfasor.model.Reservasi;
-import id.ac.itb.stei.simfasor.util.Database;
+import java.time.LocalDate;
+import java.time.LocalTime;
 
 import java.util.ArrayList;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.time.LocalDate;
-import java.time.ZoneId;
 
 public class LaporanController {
+    private int id;
+    private Laporan laporanSaatIni;
 
     public Laporan generateLaporan(Date periodeAwal, Date periodeAkhir, String jenisLapangan) {
-        System.out.println("[INFO] Mengeksekusi algoritma Algo-017 (database-backed)...");
-
-        Database database = Database.getInstance();
-        database.init();
-
-        Map<String, Lapangan> lapanganById = new HashMap<>();
-        for (Lapangan lapangan : database.loadLapangan()) {
-            if (lapangan != null && lapangan.getIdLapangan() != null) {
-                lapanganById.put(lapangan.getIdLapangan(), lapangan);
-            }
-        }
-
-        Map<Integer, Penyewa> penyewaById = new HashMap<>();
-        for (Penyewa penyewa : database.loadPenyewa()) {
-            if (penyewa != null) {
-                penyewaById.put(penyewa.getIdPenyewa(), penyewa);
-            }
-        }
-
+        System.out.println("[INFO] Mengeksekusi algoritma Algo-017 (Q-032 Mock)...");
         List<Reservasi> semuaData = new ArrayList<>();
-        for (Reservasi reservasi : database.loadReservasi()) {
-            if (reservasi == null) {
-                continue;
-            }
+        
+        Penyewa p1 = new Penyewa(); p1.setNamaDepan("Mafuyu"); p1.setNamaBelakang("Asahina");
+        Lapangan l1 = new Lapangan(); l1.setNamaLapangan("Futsal A1");
+        semuaData.add(new Reservasi("R1", p1, l1, LocalDate.of(2026, 4, 30), LocalTime.of(18, 0), 2, 300000.0, "Lunas"));
 
-            if (reservasi.getPenyewa() != null) {
-                Penyewa penyewa = penyewaById.get(reservasi.getPenyewa().getIdPenyewa());
-                if (penyewa != null) {
-                    reservasi.setPenyewa(penyewa);
-                }
-            }
+        Penyewa p2 = new Penyewa(); p2.setNamaDepan("Knee"); p2.setNamaBelakang("Gears");
+        Lapangan l2 = new Lapangan(); l2.setNamaLapangan("Basket Indoor");
+        semuaData.add(new Reservasi("R2", p2, l2, LocalDate.of(2026, 5, 2), LocalTime.of(10, 0), 1, 150000.0, "Lunas"));
 
-            if (reservasi.getLapangan() != null) {
-                Lapangan lapangan = lapanganById.get(reservasi.getLapangan().getIdLapangan());
-                if (lapangan != null) {
-                    reservasi.setLapangan(lapangan);
-                }
-            }
-
-            semuaData.add(reservasi);
-        }
+        Penyewa p3 = new Penyewa(); p3.setNamaDepan("Budi"); p3.setNamaBelakang("Aswansixth");
+        semuaData.add(new Reservasi("R3", p3, l1, LocalDate.of(2026, 5, 15), LocalTime.of(19, 0), 2, 300000.0, "Pending"));
 
         List<Reservasi> hasilFilter = new ArrayList<>();
-        LocalDate tanggalAwal = periodeAwal == null ? null
-                : periodeAwal.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
-        LocalDate tanggalAkhir = periodeAkhir == null ? null
-                : periodeAkhir.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
-        String lapanganDipilih = jenisLapangan == null ? "" : jenisLapangan.trim();
+        java.text.SimpleDateFormat sdfData = new java.text.SimpleDateFormat("yyyy-MM-dd");
+        java.text.SimpleDateFormat sdfInput = new java.text.SimpleDateFormat("yyyy-MM-dd");
 
         for (Reservasi r : semuaData) {
-            boolean isLapanganMatch = lapanganDipilih.isEmpty()
-                    || "Semua Lapangan".equalsIgnoreCase(lapanganDipilih)
-                    || (r.getLapangan() != null
-                    && (lapanganDipilih.equalsIgnoreCase(r.getLapangan().getNamaLapangan())
-                    || lapanganDipilih.equalsIgnoreCase(r.getLapangan().getIdLapangan())));
-
+            boolean isLapanganMatch = "Semua Lapangan".equalsIgnoreCase(jenisLapangan) || 
+                                      (r.getLapangan() != null && r.getLapangan().getNamaLapangan().equalsIgnoreCase(jenisLapangan));
+                                      
             boolean isDateMatch = true;
-            LocalDate tanggalReservasi = r.getTanggal();
-            if (tanggalReservasi != null && tanggalAwal != null && tanggalReservasi.isBefore(tanggalAwal)) {
-                isDateMatch = false;
-            }
-            if (tanggalReservasi != null && tanggalAkhir != null && tanggalReservasi.isAfter(tanggalAkhir)) {
-                isDateMatch = false;
+            try {
+                Date rDate = sdfData.parse(r.getTanggal().toString());
+                if (periodeAwal != null && rDate.before(sdfInput.parse(sdfInput.format(periodeAwal)))) {
+                    isDateMatch = false;
+                }
+                if (periodeAkhir != null && rDate.after(sdfInput.parse(sdfInput.format(periodeAkhir)))) {
+                    isDateMatch = false;
+                }
+            } catch (Exception e) {
+                // Ignore parse errors, let it pass
             }
 
             if (isLapanganMatch && isDateMatch) {

@@ -1,5 +1,17 @@
 package id.ac.itb.stei.simfasor.model;
 
+import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.time.LocalTime;
+
+/**
+ * Entity Class yang merepresentasikan data transaksi reservasi lapangan
+ * olahraga.
+ *
+ * @author Team Reservasi — IF2050 K01-G07
+ * @version 1.0
+ * @see id.ac.itb.stei.simfasor.controller.ReservasiController
+ */
 public class Reservasi {
 
     // Konstanta Status Pembayaran
@@ -11,7 +23,6 @@ public class Reservasi {
     // Konstanta Status Reservasi
     public static final String STATUS_RESERVASI_AKTIF = "Aktif";
     public static final String STATUS_RESERVASI_SELESAI = "Selesai";
-    public static final String STATUS_RESERVASI_BATAL = "Batal";
 
     // Atribut
     private String idReservasi;

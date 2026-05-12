@@ -1,53 +1,5 @@
 package id.ac.itb.stei.simfasor.boundary;
 
-import java.awt.BasicStroke;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Cursor;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.GridBagLayout;
-import java.awt.GridLayout;
-import java.awt.Rectangle;
-import java.awt.RenderingHints;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.text.NumberFormat;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.util.List;
-import java.util.Locale;
-
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.ImageIcon;
-import javax.swing.JButton;
-import javax.swing.JComboBox;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTable;
-import javax.swing.JTextField;
-import javax.swing.SwingConstants;
-import javax.swing.Timer;
-import javax.swing.border.EmptyBorder;
-import javax.swing.border.LineBorder;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
-import javax.swing.table.DefaultTableCellRenderer;
-import javax.swing.table.DefaultTableModel;
-import javax.swing.table.JTableHeader;
-
-import com.kitfox.svg.app.beans.SVGIcon;
-
 import id.ac.itb.stei.simfasor.controller.LapanganController;
 import id.ac.itb.stei.simfasor.controller.PenyewaController;
 import id.ac.itb.stei.simfasor.controller.ReservasiController;
@@ -55,6 +7,20 @@ import id.ac.itb.stei.simfasor.model.Lapangan;
 import id.ac.itb.stei.simfasor.model.Penyewa;
 import id.ac.itb.stei.simfasor.model.Reservasi;
 import id.ac.itb.stei.simfasor.util.ScreenManager;
+import com.kitfox.svg.app.beans.SVGIcon;
+
+import javax.swing.*;
+import javax.swing.border.*;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.table.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.text.NumberFormat;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.Locale;
 
 public class HalamanReservasi extends JFrame {
 
@@ -134,9 +100,6 @@ public class HalamanReservasi extends JFrame {
     private JLabel loadIconLabel(String name, int w, int h) {
         try {
             java.net.URL url = getClass().getResource("/images/icons/" + name + ".svg");
-            if (url == null && name.endsWith("Light")) {
-                url = getClass().getResource("/images/icons/" + name.substring(0, name.length() - 5) + ".svg");
-            }
             if (url != null) {
                 SVGIcon icon = new SVGIcon();
                 icon.setSvgURI(url.toURI());
@@ -158,9 +121,6 @@ public class HalamanReservasi extends JFrame {
     private ImageIcon loadImageIcon(String name, int w, int h) {
         try {
             java.net.URL url = getClass().getResource("/images/icons/" + name + ".svg");
-            if (url == null && name.endsWith("Light")) {
-                url = getClass().getResource("/images/icons/" + name.substring(0, name.length() - 5) + ".svg");
-            }
             if (url != null) {
                 SVGIcon icon = new SVGIcon();
                 icon.setSvgURI(url.toURI());
@@ -309,9 +269,7 @@ public class HalamanReservasi extends JFrame {
         p.setPreferredSize(new Dimension(btnW, btnH));
         p.setMaximumSize(new Dimension(btnW, btnH));
         p.setOpaque(true);
-        if (!active) {
-            p.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        }
+        p.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
         String iconName = key + (active ? "Light" : "");
         JLabel ico = loadIconLabel(iconName, 18, 18);
@@ -418,15 +376,15 @@ public class HalamanReservasi extends JFrame {
         };
         btn.setOpaque(false);
         btn.setBounds(0, 0, 37, 37);
-        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btn.add(loadIconLabel("notifikasi", 16, 16));
-        btn.addMouseListener(new MouseAdapter() {
+        p.add(btn);
+        p.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        p.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
                 ScreenManager.show("notifikasi");
             }
         });
-        p.add(btn);
         right.add(p);
 
         h.add(right, BorderLayout.EAST);
@@ -560,7 +518,6 @@ public class HalamanReservasi extends JFrame {
         JPanel hr = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         hr.setOpaque(false);
         hr.setAlignmentX(LEFT_ALIGNMENT);
-        hr.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
         JLabel ico = loadIconLabel("buat-reservasi", 16, 16);
         JLabel tit = new JLabel("Detail Reservasi");
         tit.setFont(F_SECTION);
@@ -631,7 +588,6 @@ public class HalamanReservasi extends JFrame {
         btnBuat.setAlignmentX(LEFT_ALIGNMENT);
         btnBuat.addActionListener(e -> prosesBuatReservasi());
         form.add(btnBuat);
-        form.add(Box.createVerticalGlue());
 
         DocumentListener dl = new DocumentListener() {
             public void insertUpdate(DocumentEvent e) {
@@ -696,7 +652,6 @@ public class HalamanReservasi extends JFrame {
         lblSumTotal.setForeground(C_DARK);
         totPanel.add(lTot, BorderLayout.NORTH);
         totPanel.add(lblSumTotal, BorderLayout.CENTER);
-        totPanel.setOpaque(true);
 
         body.add(totPanel);
         card.add(body, BorderLayout.CENTER);
@@ -1203,16 +1158,17 @@ public class HalamanReservasi extends JFrame {
             }
         };
         b.setPreferredSize(new Dimension(28, 28));
+        b.setOpaque(false);
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        ImageIcon ic = loadImageIcon(iconName, 12, 12);
         JLabel lbl;
-        if (iconName.equals("check")) {
-            lbl = new JLabel("✓");
-        } else if (iconName.equals("cross")) {
-            lbl = new JLabel("✗");
+        if (ic != null) {
+            lbl = new JLabel(ic);
         } else {
-            lbl = new JLabel("");
+            lbl = new JLabel(iconName.equals("check") ? "✓" : "✗");
+            lbl.setFont(new Font(FONT_FAMILY, Font.BOLD, 12));
+            lbl.setForeground(fg);
         }
-        lbl.setFont(new Font(FONT_FAMILY, Font.BOLD, 12));
-        lbl.setForeground(fg);
         b.add(lbl);
         return b;
     }

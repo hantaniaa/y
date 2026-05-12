@@ -112,9 +112,6 @@ public class HalamanKelolaPenyewa extends JFrame {
         try {
             String res = "/images/icons/" + name + ".svg";
             java.net.URL url = getClass().getResource(res);
-            if (url == null && name.endsWith("Light")) {
-                url = getClass().getResource("/images/icons/" + name.substring(0, name.length() - 5) + ".svg");
-            }
             if (url != null) {
                 SVGIcon icon = new SVGIcon();
                 icon.setSvgURI(url.toURI());
@@ -136,9 +133,6 @@ public class HalamanKelolaPenyewa extends JFrame {
         try {
             String res = "/images/icons/" + name + ".svg";
             java.net.URL url = getClass().getResource(res);
-            if (url == null && name.endsWith("Light")) {
-                url = getClass().getResource("/images/icons/" + name.substring(0, name.length() - 5) + ".svg");
-            }
             if (url != null) {
                 SVGIcon icon = new SVGIcon();
                 icon.setSvgURI(url.toURI());
@@ -387,6 +381,13 @@ public class HalamanKelolaPenyewa extends JFrame {
         JLabel bell = loadIconLabel("notifikasi", 16, 16);
         btn.add(bell);
         p.add(btn);
+        p.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        p.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                ScreenManager.show("notifikasi");
+            }
+        });
         return p;
     }
 

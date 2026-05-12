@@ -17,7 +17,7 @@ public class NotificationService {
     private static NotificationService instance;
     private Thread workerThread;
     private volatile boolean running = false;
-    private final Set<Integer> displayedNotifications = Collections.synchronizedSet(new HashSet<>());
+    private final Set<String> displayedNotifications = Collections.synchronizedSet(new HashSet<>());
 
     private NotificationService() {
     }
@@ -171,12 +171,18 @@ public class NotificationService {
     /**
      * Mark notifikasi sebagai delivered di database
      */
-    private void markAsDelivered(int idNotifikasi) {
+    private void markAsDelivered(String idNotifikasi) {
         try {
             java.sql.Connection conn = Database.getInstance().getConnection();
             String sql = "UPDATE notifikasi SET status_terkirim = 1 WHERE id_notifikasi = ?";
+
             try (java.sql.PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setInt(1, idNotifikasi);
+                try {
+                    ps.setInt(1, Integer.parseInt(idNotifikasi));
+                } catch (NumberFormatException e) {
+                    ps.setString(1, idNotifikasi);
+                }
+
                 ps.executeUpdate();
             }
         } catch (Exception e) {

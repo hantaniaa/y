@@ -59,9 +59,6 @@ public class HalamanRiwayat extends JFrame {
     private JLabel loadIconLabel(String name, int w, int h) {
         try {
             java.net.URL url = getClass().getResource("/images/icons/" + name + ".svg");
-            if (url == null && name.endsWith("Light")) {
-                url = getClass().getResource("/images/icons/" + name.substring(0, name.length() - 5) + ".svg");
-            }
             if (url != null) {
                 SVGIcon icon = new SVGIcon();
                 icon.setSvgURI(url.toURI());
@@ -84,14 +81,6 @@ public class HalamanRiwayat extends JFrame {
         initFrame();
         buildUI();
         tampilkanDataRiwayat();
-        
-        // Setup ComponentListener untuk refresh data saat halaman ditampilkan
-        getContentPane().addComponentListener(new java.awt.event.ComponentAdapter() {
-            @Override
-            public void componentShown(java.awt.event.ComponentEvent e) {
-                tampilkanDataRiwayat();
-            }
-        });
     }
 
     private void initFrame() {
@@ -274,6 +263,14 @@ public class HalamanRiwayat extends JFrame {
         btn.setBounds(0, 0, 37, 37);
         btn.add(loadIconLabel("notifikasi", 16, 16));
         p.add(btn);
+        p.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        p.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                ScreenManager.show("notifikasi");
+            }
+        });
+
         right.add(p);
         h.add(right, BorderLayout.EAST);
         return h;

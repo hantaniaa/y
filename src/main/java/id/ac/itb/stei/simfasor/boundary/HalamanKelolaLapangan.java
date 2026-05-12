@@ -1,14 +1,93 @@
 package id.ac.itb.stei.simfasor.boundary;
-public class HalamanKelolaLapangan {
+
+import id.ac.itb.stei.simfasor.controller.LapanganController;
+import id.ac.itb.stei.simfasor.model.Lapangan;
+import id.ac.itb.stei.simfasor.util.ScreenManager;
+
+import javax.swing.*;
+import javax.swing.border.*;
+import javax.swing.table.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.text.NumberFormat;
+import java.util.List;
+import java.util.Locale;
+import com.kitfox.svg.app.beans.SVGIcon;
+
+public class HalamanKelolaLapangan extends JFrame {
+
+    // =========================================================================
+    // DESIGN TOKENS
+    // =========================================================================
+    private static final Color C_BG          = new Color(0xFD, 0xFB, 0xF7);
+    private static final Color C_DARK        = new Color(0x2B, 0x2D, 0x42);
+    private static final Color C_BLUE        = new Color(0x43, 0x61, 0xEE);
+    private static final Color C_PINK        = new Color(0xF7, 0x25, 0x85);
+    private static final Color C_GREEN       = new Color(0x06, 0xD6, 0xA0);
+    private static final Color C_YELLOW      = new Color(0xFE, 0xE4, 0x40);
+    private static final Color C_LAVENDER    = new Color(0xE0, 0xE7, 0xFF);
+    private static final Color C_PEACH       = new Color(0xFF, 0xF1, 0xE6);
+    private static final Color C_GRAY        = new Color(0xF8, 0xF9, 0xFA);
+    private static final Color C_STRIPE      = new Color(0xF3, 0xF4, 0xF6);
+    private static final Color C_LIGHT_GREEN = new Color(0xD1, 0xFA, 0xE5);
+    private static final Color C_LIGHT_PINK  = new Color(0xFF, 0xE4, 0xE6);
+    private static final Color C_MUTED       = new Color(0x6B, 0x72, 0x80);
+
+    private static final String FONT_FAMILY  = "Segoe UI";
+    private static final Font F_LOGO_BIG    = new Font(FONT_FAMILY, Font.BOLD,  30);
+    private static final Font F_LOGO_DOT    = new Font(FONT_FAMILY, Font.BOLD,  36);
+    private static final Font F_LOGO_SUB    = new Font(FONT_FAMILY, Font.PLAIN, 12);
+    private static final Font F_NAV         = new Font(FONT_FAMILY, Font.BOLD,  13);
+    private static final Font F_PAGE_TITLE  = new Font(FONT_FAMILY, Font.BOLD,  28);
+    private static final Font F_PAGE_SUB    = new Font(FONT_FAMILY, Font.PLAIN, 13);
+    private static final Font F_SECTION     = new Font(FONT_FAMILY, Font.BOLD,  16);
+    private static final Font F_LABEL       = new Font(FONT_FAMILY, Font.BOLD,  12);
+    private static final Font F_INPUT       = new Font(FONT_FAMILY, Font.PLAIN, 13);
+    private static final Font F_BTN_PRIMARY = new Font(FONT_FAMILY, Font.BOLD,  14);
+    private static final Font F_BTN_SMALL   = new Font(FONT_FAMILY, Font.BOLD,  12);
+    private static final Font F_TH          = new Font(FONT_FAMILY, Font.BOLD,  10);
+    private static final Font F_TD          = new Font(FONT_FAMILY, Font.PLAIN, 12);
+    private static final Font F_TD_BOLD     = new Font(FONT_FAMILY, Font.BOLD,  12);
+    private static final Font F_BADGE       = new Font(FONT_FAMILY, Font.BOLD,  11);
+    private static final Font F_ALERT       = new Font(FONT_FAMILY, Font.BOLD,  12);
+    private static final Font F_USER_NAME   = new Font(FONT_FAMILY, Font.BOLD,  13);
+    private static final Font F_USER_ROLE   = new Font(FONT_FAMILY, Font.PLAIN, 11);
+    private static final Font F_VALID       = new Font(FONT_FAMILY, Font.BOLD,  10);
+
+    private static final int SIDEBAR_W     = 254;
+    private static final int SIDEBAR_LOGO_H  = 108;
+    private static final int HEADER_H      = 74;
+    private static final int BORDER_W      = 2;
+    private static final int SIDEBAR_INNER_W = SIDEBAR_W - BORDER_W;
+    private static final int SHADOW_OFFSET = 4;
+
+    // =========================================================================
+    // State
+    // =========================================================================
+    private final LapanganController lapanganController;
+    private String idSedangDiedit = null;
+
+    // =========================================================================
+    // Komponen
+    // =========================================================================
+    private JTextField        fieldNama;
+    private JTextField        fieldTarif;
+    private JComboBox<String> comboStatus;
+    private JLabel            lblValidasiTarif;
+    private NeoBrutalButton   btnSimpan;
+    private NeoBrutalButton   btnBatalEdit;
+    private DefaultTableModel modelTabel;
+    private JTable            tabelLapangan;
+    private JPanel            panelAlert;
+    private JLabel            lblAlertIcon;
+    private JLabel            lblAlertText;
+    private Timer             alertTimer;
     
     // Helper: load icon
     private JLabel loadIconLabel(String name, int w, int h) {
         try {
             String res = "/images/icons/" + name + ".svg";
             java.net.URL url = getClass().getResource(res);
-            if (url == null && name.endsWith("Light")) {
-                url = getClass().getResource("/images/icons/" + name.substring(0, name.length() - 5) + ".svg");
-            }
             if (url != null) {
                 SVGIcon icon = new SVGIcon();
                 icon.setSvgURI(url.toURI());
@@ -31,9 +110,6 @@ public class HalamanKelolaLapangan {
         try {
             String res = "/images/icons/" + name + ".svg";
             java.net.URL url = getClass().getResource(res);
-            if (url == null && name.endsWith("Light")) {
-                url = getClass().getResource("/images/icons/" + name.substring(0, name.length() - 5) + ".svg");
-            }
             if (url != null) {
                 SVGIcon icon = new SVGIcon();
                 icon.setSvgURI(url.toURI());
@@ -303,6 +379,14 @@ public class HalamanKelolaLapangan {
         dot.setBounds(26, 0, 11, 11);
 
         p.add(btn);
+
+        p.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        p.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                ScreenManager.show("notifikasi");
+            }
+        });
 
         if (hasNotification) {
             p.add(dot);

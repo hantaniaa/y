@@ -1,7 +1,6 @@
 package id.ac.itb.stei.simfasor.controller;
 
 import id.ac.itb.stei.simfasor.model.Penyewa;
-import id.ac.itb.stei.simfasor.util.Database;
 
 import java.sql.Timestamp;
 import java.util.ArrayList;
@@ -22,6 +21,26 @@ public class PenyewaController {
     public PenyewaController() {
         this.listPenyewa = new ArrayList<>();
         this.idCounter = 0;
+        initDataSampel();
+    }
+
+    private void initDataSampel() {
+        tambahPenyewa(new Penyewa(
+            generateIdBaru(),
+            "Knee",
+            "Gears",
+            "kneengears@mail.com",
+            "081234567890",
+            "Jl. Peanits No. 67"
+        ));
+        tambahPenyewa(new Penyewa(
+            generateIdBaru(),
+            "Budi",
+            "Aswansixth",
+            "budi@mail.com",
+            "081298765432",
+            "Jl. Asia Afrika No. 69"
+        ));
     }
 
     public boolean tambahPenyewa(Penyewa penyewa) {
@@ -43,9 +62,6 @@ public class PenyewaController {
         penyewa.setUpdatedAt(new Timestamp(System.currentTimeMillis()));
 
         listPenyewa.add(penyewa);
-        try {
-            Database.getInstance().savePenyewa(penyewa);
-        } catch (Exception ignored) {}
         LOGGER.log(Level.INFO, "Penyewa berhasil ditambahkan: {0}", penyewa);
         return true;
     }
@@ -72,9 +88,6 @@ public class PenyewaController {
             if (penyewa.getIdPenyewa() == id) {
                 penyewa.setData(dataBaru);
                 penyewa.setUpdatedAt(new Timestamp(System.currentTimeMillis()));
-                try {
-                    Database.getInstance().savePenyewa(penyewa);
-                } catch (Exception ignored) {}
                 LOGGER.log(Level.INFO, "Penyewa {0} berhasil diperbarui.", id);
                 return true;
             }
@@ -92,9 +105,6 @@ public class PenyewaController {
 
         boolean dihapus = listPenyewa.removeIf(p -> p.getIdPenyewa() == id);
         if (dihapus) {
-            try {
-                Database.getInstance().deletePenyewa(id);
-            } catch (Exception ignored) {}
             LOGGER.log(Level.INFO, "Penyewa {0} berhasil dihapus.", id);
         } else {
             LOGGER.log(Level.WARNING, "Penyewa dengan ID {0} tidak ditemukan saat hapus.", id);
@@ -112,16 +122,6 @@ public class PenyewaController {
 
     public int getJumlahPenyewa() {
         return listPenyewa.size();
-    }
-
-    public void loadFromDatabase(java.util.List<Penyewa> daftar) {
-        this.listPenyewa.clear();
-        if (daftar != null) this.listPenyewa.addAll(daftar);
-        int max = 0;
-        for (Penyewa p : listPenyewa) {
-            if (p.getIdPenyewa() > max) max = p.getIdPenyewa();
-        }
-        this.idCounter = max;
     }
 
     private boolean isNamaValid(String nama) {

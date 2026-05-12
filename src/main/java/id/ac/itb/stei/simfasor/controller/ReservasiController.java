@@ -3,7 +3,6 @@ package id.ac.itb.stei.simfasor.controller;
 import id.ac.itb.stei.simfasor.model.Lapangan;
 import id.ac.itb.stei.simfasor.model.Penyewa;
 import id.ac.itb.stei.simfasor.model.Reservasi;
-import id.ac.itb.stei.simfasor.util.Database;
 
 import java.sql.Timestamp;
 import java.time.LocalDate;
@@ -105,6 +104,12 @@ public class ReservasiController {
         }
         if (reservasi.getDurasi() <= 0) {
             LOGGER.log(Level.WARNING, "Gagal buat: durasi tidak valid (<= 0).");
+            return false;
+        }
+        if (LocalDate.now().isAfter(reservasi.getTanggal())
+                || (LocalDate.now().equals(reservasi.getTanggal())
+                && LocalTime.now().isAfter(reservasi.getJamMulai()))) {
+            LOGGER.log(Level.WARNING, "Gagal buat: waktu reservasi sudah lewat.");
             return false;
         }
 

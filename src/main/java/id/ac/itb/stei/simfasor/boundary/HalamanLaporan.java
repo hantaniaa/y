@@ -86,9 +86,6 @@ public class HalamanLaporan extends JFrame {
         try {
             String res = "/images/icons/" + name + ".svg";
             java.net.URL url = getClass().getResource(res);
-            if (url == null && name.endsWith("Light")) {
-                url = getClass().getResource("/images/icons/" + name.substring(0, name.length() - 5) + ".svg");
-            }
 
             if (url != null) {
                 SVGIcon icon = new SVGIcon();
@@ -337,19 +334,16 @@ public class HalamanLaporan extends JFrame {
         };
         btn.setOpaque(false);
         btn.setBounds(0, 0, 37, 37);
-        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        JLabel bell = loadIconLabel("notifikasi", 16, 16);
-        bell.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        java.awt.event.MouseAdapter openNotifications = new java.awt.event.MouseAdapter() {
+        btn.add(loadIconLabel("notifikasi", 16, 16));
+        p.add(btn);
+        p.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        p.addMouseListener(new MouseAdapter() {
             @Override
-            public void mouseClicked(java.awt.event.MouseEvent e) {
+            public void mouseClicked(MouseEvent e) {
                 ScreenManager.show("notifikasi");
             }
-        };
-        btn.addMouseListener(openNotifications);
-        bell.addMouseListener(openNotifications);
-        btn.add(bell);
-        p.add(btn);
+        });
+
         right.add(p);
         h.add(new JLabel(), BorderLayout.WEST);
         h.add(right, BorderLayout.EAST);
