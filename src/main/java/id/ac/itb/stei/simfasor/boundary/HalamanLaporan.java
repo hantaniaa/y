@@ -17,8 +17,11 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import com.kitfox.svg.app.beans.SVGIcon;
+import id.ac.itb.stei.simfasor.controller.LapanganController;
+import id.ac.itb.stei.simfasor.controller.PenyewaController;
+import id.ac.itb.stei.simfasor.controller.ReservasiController;
 
-public class HalamanLaporan extends JFrame {
+public class HalamanLaporan extends JFrame implements ScreenManager.ScreenRefreshListener {
 
     // =========================================================================
     // DESIGN TOKENS
@@ -68,6 +71,9 @@ public class HalamanLaporan extends JFrame {
     // State & Komponen
     // =========================================================================
     private final LaporanController controller;
+    private final LapanganController lapanganController;
+    private final PenyewaController penyewaController;
+    private final ReservasiController reservasiController;
     private DefaultTableModel modelTabel;
     private JTable tabelReservasi;
     
@@ -108,11 +114,62 @@ public class HalamanLaporan extends JFrame {
     // =========================================================================
     // Konstruktor
     // =========================================================================
-    public HalamanLaporan() {
-        this.controller = new LaporanController();
+    public HalamanLaporan(LapanganController lapanganController, PenyewaController penyewaController, ReservasiController reservasiController) {
+        this.lapanganController = lapanganController;
+        this.penyewaController = penyewaController;
+        this.reservasiController = reservasiController;
+        this.controller = new LaporanController(lapanganController, penyewaController);
         initFrame();
         buildUI();
         loadData("Semua Lapangan");
+        
+        // Register untuk notifikasi screen
+        ScreenManager.registerScreenListener("laporan", this);
+    }
+
+    /**
+     * Implementasi ScreenRefreshListener - dipanggil saat screen ditampilkan.
+     */
+    @Override
+    public void onScreenShown() {
+        lapanganController.refreshFromDatabase();
+        penyewaController.refreshFromDatabase();
+        reservasiController.refreshFromDatabase();
+        
+        // Refresh combo box filter dengan lapangan terbaru dari database
+        refreshLapanganCombo();
+        
+        // Ensure sel_jenis has a selected item
+        if (sel_jenis.getSelectedIndex() < 0) {
+            sel_jenis.setSelectedIndex(0);
+        }
+        loadData((String) sel_jenis.getSelectedItem());
+    }
+    
+    /**
+     * Refresh combo box lapangan dengan data terbaru dari database.
+     * Dipanggil saat navigasi ke halaman laporan.
+     */
+    private void refreshLapanganCombo() {
+        Object selectedItem = sel_jenis.getSelectedItem();
+        sel_jenis.removeAllItems();
+        
+        // Tambah "Semua Lapangan" sebagai opsi pertama
+        sel_jenis.addItem("Semua Lapangan");
+        
+        // Tambah semua lapangan dari database
+        for (id.ac.itb.stei.simfasor.model.Lapangan l : lapanganController.getDaftarLapangan()) {
+            sel_jenis.addItem(l.getNamaLapangan());
+        }
+        
+        // Restore previous selection if it still exists
+        if (selectedItem != null && ((String) selectedItem).equals("Semua Lapangan")) {
+            sel_jenis.setSelectedIndex(0);
+        } else if (selectedItem != null) {
+            sel_jenis.setSelectedItem(selectedItem);
+        } else {
+            sel_jenis.setSelectedIndex(0);
+        }
     }
 
     private void initFrame() {
@@ -461,7 +518,8 @@ public class HalamanLaporan extends JFrame {
                 new LineBorder(new Color(0xE5, 0xE7, 0xEB), 2, true),
                 new EmptyBorder(4, 8, 4, 8)));
         pCombo.setPreferredSize(new Dimension(220, 42));
-        sel_jenis = new JComboBox<>(new String[]{"Semua Lapangan", "Futsal A1", "Basket Indoor"});
+        sel_jenis = new JComboBox<>();
+        sel_jenis.addItem("Semua Lapangan");
         sel_jenis.setBorder(null);
         sel_jenis.setBackground(Color.WHITE);
         sel_jenis.setFont(F_INPUT);
@@ -891,6 +949,11 @@ public class HalamanLaporan extends JFrame {
     // Data Logic
     // =========================================================================
     private void loadData(String jenisLapangan) {
+        // Refresh all data dari database sebelum generate laporan
+        lapanganController.refreshFromDatabase();
+        penyewaController.refreshFromDatabase();
+        reservasiController.refreshFromDatabase();
+        
         Date awal = null; Date akhir = null;
         try { if (inp_awal != null) awal = sdf.parse(inp_awal.getText()); } catch (Exception ignored) {}
         try { if (inp_akhir != null) akhir = sdf.parse(inp_akhir.getText()); } catch (Exception ignored) {}

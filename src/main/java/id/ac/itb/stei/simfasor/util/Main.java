@@ -24,6 +24,9 @@ public class Main {
         }
 
         SwingUtilities.invokeLater(() -> {
+            // Initialize Database
+            Database.getInstance().init();
+
             // Inisialisasi Controllers
             LapanganController lapanganController = new LapanganController();
             PenyewaController penyewaController = new PenyewaController();
@@ -33,7 +36,8 @@ public class Main {
             // Inisialisasi Views (Halaman)
             HalamanKelolaLapangan lapanganWindow = new HalamanKelolaLapangan(lapanganController);
             HalamanKelolaPenyewa penyewaWindow = new HalamanKelolaPenyewa(penyewaController);
-            id.ac.itb.stei.simfasor.boundary.HalamanLaporan laporanWindow = new id.ac.itb.stei.simfasor.boundary.HalamanLaporan();
+            id.ac.itb.stei.simfasor.boundary.HalamanLaporan laporanWindow = new id.ac.itb.stei.simfasor.boundary.HalamanLaporan(
+                    lapanganController, penyewaController, reservasiController);
 
             // Menggunakan class HalamanReservasi yang sama dengan param tipe menu berbeda
             HalamanReservasi buatReservasiWindow = new HalamanReservasi(reservasiController, lapanganController,

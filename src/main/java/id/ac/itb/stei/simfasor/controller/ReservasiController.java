@@ -40,48 +40,51 @@ public class ReservasiController {
         this.penyewaController = penyewaController;
         this.listReservasi = new ArrayList<>();
         this.idCounter = 0;
-        initDataSampel();
+        loadFromDatabase();
     }
 
-    // Sample Data Initiation
-    private void initDataSampel() {
-        List<Penyewa> daftarPenyewa = penyewaController.getDaftarPenyewa();
-        List<Lapangan> daftarLapangan = lapanganController.getDaftarLapangan();
+    // Database Integration
+    private void loadFromDatabase() {
+        listReservasi.clear();
+        java.util.List<Reservasi> data = id.ac.itb.stei.simfasor.util.Database.getInstance().loadReservasi();
+        
+        // Populate Penyewa and Lapangan objects from their IDs
+        for (Reservasi r : data) {
+            if (r.getPenyewa() != null) {
+                Penyewa py = penyewaController.getPenyewaById(r.getPenyewa().getIdPenyewa());
+                if (py != null) r.setPenyewa(py);
+            }
+            if (r.getLapangan() != null) {
+                Lapangan lp = lapanganController.getLapanganById(r.getLapangan().getIdLapangan());
+                if (lp != null) r.setLapangan(lp);
+            }
+        }
+        
+        listReservasi.addAll(data);
+        
+        // Update idCounter to max ID number in database to ensure new IDs don't overwrite existing ones
+        idCounter = listReservasi.stream()
+                .map(Reservasi::getIdReservasi)
+                .filter(id -> id != null && id.startsWith("R"))
+                .mapToInt(id -> {
+                    try {
+                        return Integer.parseInt(id.substring(1));
+                    } catch (Exception e) {
+                        return 0;
+                    }
+                })
+                .max()
+                .orElse(0);
+    }
 
-        if (daftarPenyewa.isEmpty() || daftarLapangan.isEmpty())
-            return;
-
-        Penyewa p1 = daftarPenyewa.get(0);
-        Lapangan l1 = daftarLapangan.get(0);
-
-        // R1 — Mafuyu Asahina, Lapangan pertama, Lunas/Selesai
-        Reservasi r1 = new Reservasi(
-                generateIdBaru(),
-                p1, l1,
-                LocalDate.of(2026, 4, 30),
-                LocalTime.of(18, 0),
-                2,
-                Reservasi.hitungTotalBiaya(l1.getTarifPerJam(), 2),
-                Reservasi.STATUS_LUNAS);
-        r1.setStatusReservasi(Reservasi.STATUS_RESERVASI_SELESAI);
-        listReservasi.add(r1);
-
-        // Skip R2, R3 untuk simulasi gap ID
-        idCounter = 3;
-
-        Penyewa p2 = daftarPenyewa.size() > 1 ? daftarPenyewa.get(1) : p1;
-        Lapangan l2 = daftarLapangan.size() > 1 ? daftarLapangan.get(1) : l1;
-
-        // R4 — Penyewa kedua, Lapangan kedua, Pending (bisa dikelola)
-        Reservasi r4 = new Reservasi(
-                generateIdBaru(),
-                p2, l2,
-                LocalDate.of(2026, 5, 30),
-                LocalTime.of(18, 0),
-                1,
-                Reservasi.hitungTotalBiaya(l2.getTarifPerJam(), 1),
-                Reservasi.STATUS_PENDING);
-        listReservasi.add(r4);
+    /**
+     * Refresh data reservasi dari database.
+     * Juga refresh lapangan dan penyewa untuk memastikan foreign key references valid.
+     */
+    public void refreshFromDatabase() {
+        lapanganController.refreshFromDatabase();
+        penyewaController.refreshFromDatabase();
+        loadFromDatabase();
     }
 
     // Operasi Utama — Create
@@ -131,6 +134,14 @@ public class ReservasiController {
 
         reservasi.setStatusPembayaran(Reservasi.STATUS_PENDING);
         reservasi.setStatusReservasi(Reservasi.STATUS_RESERVASI_AKTIF);
+        reservasi.setCreatedAt(new Timestamp(System.currentTimeMillis()));
+        reservasi.setUpdatedAt(new Timestamp(System.currentTimeMillis()));
+
+        // Save to database
+        if (!id.ac.itb.stei.simfasor.util.Database.getInstance().saveReservasi(reservasi)) {
+            LOGGER.log(Level.WARNING, "Gagal menyimpan reservasi ke database.");
+            return false;
+        }
 
         listReservasi.add(reservasi);
         LOGGER.log(Level.INFO, "Reservasi berhasil dibuat: {0}", reservasi);
@@ -157,6 +168,14 @@ public class ReservasiController {
 
         target.setStatusPembayaran(Reservasi.STATUS_BATAL);
         target.setUpdatedAt(new Timestamp(System.currentTimeMillis()));
+        
+        // Save to database
+        if (!id.ac.itb.stei.simfasor.util.Database.getInstance()
+                .updateReservasiStatus(idReservasi, target.getStatusPembayaran(), target.getStatusReservasi())) {
+            LOGGER.log(Level.WARNING, "Gagal menyimpan perubahan status reservasi ke database.");
+            return false;
+        }
+        
         LOGGER.log(Level.INFO, "Reservasi {0} berhasil dibatalkan.", idReservasi);
         return true;
     }
@@ -175,6 +194,14 @@ public class ReservasiController {
         target.setStatusPembayaran(Reservasi.STATUS_LUNAS);
         target.setStatusReservasi(Reservasi.STATUS_RESERVASI_SELESAI);
         target.setUpdatedAt(new Timestamp(System.currentTimeMillis()));
+        
+        // Save to database
+        if (!id.ac.itb.stei.simfasor.util.Database.getInstance()
+                .updateReservasiStatus(idReservasi, target.getStatusPembayaran(), target.getStatusReservasi())) {
+            LOGGER.log(Level.WARNING, "Gagal menyimpan perubahan status reservasi ke database.");
+            return false;
+        }
+        
         LOGGER.log(Level.INFO, "Reservasi {0} dikonfirmasi lunas.", idReservasi);
         return true;
     }

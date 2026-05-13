@@ -1,6 +1,7 @@
 package id.ac.itb.stei.simfasor.controller;
 
 import id.ac.itb.stei.simfasor.model.Lapangan;
+import id.ac.itb.stei.simfasor.util.Database;
 
 import java.sql.Timestamp;
 import java.util.ArrayList;
@@ -47,36 +48,47 @@ public class LapanganController {
     // -------------------------------------------------------------------------
 
     /**
-     * Menginisialisasi controller dengan daftar lapangan kosong dan
-     * memuat data sampel untuk keperluan demonstrasi.
+     * Menginisialisasi controller dengan daftar lapangan kosong.
+     * Data dimuat dari database melalui Database.getInstance().loadLapangan().
      */
     public LapanganController() {
         this.listLapangan = new ArrayList<>();
         this.idCounter = 0;
-        initDataSampel();
+        loadFromDatabase();
     }
 
     // -------------------------------------------------------------------------
-    // Sample Data Initiation
+    // Database Integration
     // -------------------------------------------------------------------------
 
     /**
-     * Memuat data lapangan sampel sesuai tampilan UI pada dokumen perancangan.
-     * Data ini hanya digunakan untuk demonstrasi sebelum integrasi database.
+     * Memuat data lapangan dari database.
      */
-    private void initDataSampel() {
-        tambahLapangan(new Lapangan(
-                generateIdBaru(),
-                "Lapangan Futsal A",
-                "Lapangan futsal indoor berstandar nasional",
-                150_000,
-                Lapangan.STATUS_TERSEDIA));
-        tambahLapangan(new Lapangan(
-                generateIdBaru(),
-                "Lapangan Basket Indoor",
-                "Lapangan basket indoor dengan tribun penonton",
-                200_000,
-                Lapangan.STATUS_PERBAIKAN));
+    private void loadFromDatabase() {
+        listLapangan.clear();
+        listLapangan.addAll(id.ac.itb.stei.simfasor.util.Database.getInstance().loadLapangan());
+        
+        // Update idCounter to max ID number in database to ensure new IDs don't overwrite existing ones
+        idCounter = listLapangan.stream()
+                .map(Lapangan::getIdLapangan)
+                .filter(id -> id != null && id.startsWith("LAP"))
+                .mapToInt(id -> {
+                    try {
+                        return Integer.parseInt(id.substring(3));
+                    } catch (Exception e) {
+                        return 0;
+                    }
+                })
+                .max()
+                .orElse(0);
+    }
+
+    /**
+     * Refresh data lapangan dari database.
+     * Dipanggil saat UI perlu memastikan data terbaru.
+     */
+    public void refreshFromDatabase() {
+        loadFromDatabase();
     }
 
     // -------------------------------------------------------------------------
@@ -113,6 +125,18 @@ public class LapanganController {
         // Pastikan ID sudah terisi; jika belum, generate otomatis
         if (lapangan.getIdLapangan() == null || lapangan.getIdLapangan().isBlank()) {
             lapangan.setIdLapangan(generateIdBaru());
+        }
+
+        // Set timestamps
+        if (lapangan.getCreatedAt() == null) {
+            lapangan.setCreatedAt(new Timestamp(System.currentTimeMillis()));
+        }
+        lapangan.setUpdatedAt(new Timestamp(System.currentTimeMillis()));
+
+        // Save ke database
+        if (!Database.getInstance().saveLapangan(lapangan)) {
+            LOGGER.log(Level.WARNING, "Gagal menyimpan lapangan ke database.");
+            return false;
         }
 
         listLapangan.add(lapangan);
@@ -166,6 +190,13 @@ public class LapanganController {
                 lapangan.setTarifPerJam(dataBaru.getTarifPerJam());
                 lapangan.setStatus(dataBaru.getStatus());
                 lapangan.setUpdatedAt(new Timestamp(System.currentTimeMillis()));
+                
+                // Save to database
+                if (!Database.getInstance().saveLapangan(lapangan)) {
+                    LOGGER.log(Level.WARNING, "Gagal menyimpan perubahan lapangan ke database.");
+                    return false;
+                }
+                
                 LOGGER.log(Level.INFO, "Lapangan {0} berhasil diperbarui.", id);
                 return true;
             }
@@ -185,6 +216,12 @@ public class LapanganController {
     public boolean hapusLapangan(String id) {
         if (id == null || id.isBlank()) {
             LOGGER.log(Level.WARNING, "Gagal hapus: ID null atau kosong.");
+            return false;
+        }
+
+        // Delete from database (cascade delete will handle related reservasi & notifikasi)
+        if (!Database.getInstance().deleteLapangan(id)) {
+            LOGGER.log(Level.WARNING, "Gagal menghapus lapangan dari database.");
             return false;
         }
 

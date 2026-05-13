@@ -4,6 +4,7 @@ import id.ac.itb.stei.simfasor.model.Laporan;
 import id.ac.itb.stei.simfasor.model.Reservasi;
 import id.ac.itb.stei.simfasor.model.Lapangan;
 import id.ac.itb.stei.simfasor.model.Penyewa;
+import id.ac.itb.stei.simfasor.util.Database;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
@@ -14,21 +15,35 @@ import java.util.List;
 public class LaporanController {
     private int id;
     private Laporan laporanSaatIni;
+    private final LapanganController lapanganController;
+    private final PenyewaController penyewaController;
+
+    public LaporanController(LapanganController lapanganController, PenyewaController penyewaController) {
+        this.lapanganController = lapanganController;
+        this.penyewaController = penyewaController;
+    }
 
     public Laporan generateLaporan(Date periodeAwal, Date periodeAkhir, String jenisLapangan) {
-        System.out.println("[INFO] Mengeksekusi algoritma Algo-017 (Q-032 Mock)...");
-        List<Reservasi> semuaData = new ArrayList<>();
+        System.out.println("[INFO] Mengeksekusi algoritma Algo-017: Read from Database...");
         
-        Penyewa p1 = new Penyewa(); p1.setNamaDepan("Mafuyu"); p1.setNamaBelakang("Asahina");
-        Lapangan l1 = new Lapangan(); l1.setNamaLapangan("Futsal A1");
-        semuaData.add(new Reservasi("R1", p1, l1, LocalDate.of(2026, 4, 30), LocalTime.of(18, 0), 2, 300000.0, "Lunas"));
-
-        Penyewa p2 = new Penyewa(); p2.setNamaDepan("Knee"); p2.setNamaBelakang("Gears");
-        Lapangan l2 = new Lapangan(); l2.setNamaLapangan("Basket Indoor");
-        semuaData.add(new Reservasi("R2", p2, l2, LocalDate.of(2026, 5, 2), LocalTime.of(10, 0), 1, 150000.0, "Lunas"));
-
-        Penyewa p3 = new Penyewa(); p3.setNamaDepan("Budi"); p3.setNamaBelakang("Aswansixth");
-        semuaData.add(new Reservasi("R3", p3, l1, LocalDate.of(2026, 5, 15), LocalTime.of(19, 0), 2, 300000.0, "Pending"));
+        // Ensure controllers have fresh data
+        lapanganController.refreshFromDatabase();
+        penyewaController.refreshFromDatabase();
+        
+        // Load reservasi from database
+        List<Reservasi> semuaData = Database.getInstance().loadReservasi();
+        
+        // Populate Penyewa and Lapangan objects from their IDs
+        for (Reservasi r : semuaData) {
+            if (r.getPenyewa() != null && r.getPenyewa().getIdPenyewa() != 0) {
+                Penyewa py = penyewaController.getPenyewaById(r.getPenyewa().getIdPenyewa());
+                if (py != null) r.setPenyewa(py);
+            }
+            if (r.getLapangan() != null && r.getLapangan().getIdLapangan() != null) {
+                Lapangan lp = lapanganController.getLapanganById(r.getLapangan().getIdLapangan());
+                if (lp != null) r.setLapangan(lp);
+            }
+        }
 
         List<Reservasi> hasilFilter = new ArrayList<>();
         java.text.SimpleDateFormat sdfData = new java.text.SimpleDateFormat("yyyy-MM-dd");

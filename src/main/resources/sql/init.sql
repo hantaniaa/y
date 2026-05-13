@@ -33,8 +33,8 @@ CREATE TABLE IF NOT EXISTS reservasi (
   status_reservasi TEXT,
   created_at TEXT,
   updated_at TEXT,
-  FOREIGN KEY(id_penyewa) REFERENCES penyewa(id_penyewa),
-  FOREIGN KEY(id_lapangan) REFERENCES lapangan(id_lapangan)
+  FOREIGN KEY(id_penyewa) REFERENCES penyewa(id_penyewa) ON DELETE CASCADE,
+  FOREIGN KEY(id_lapangan) REFERENCES lapangan(id_lapangan) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS notifikasi (
@@ -43,7 +43,8 @@ CREATE TABLE IF NOT EXISTS notifikasi (
   tipe_notifikasi TEXT,
   isi_pesan TEXT,
   waktu_terjadwal TEXT,
-  status_terkirim INTEGER DEFAULT 0
+  status_terkirim INTEGER DEFAULT 0,
+  FOREIGN KEY(id_reservasi) REFERENCES reservasi(id_reservasi) ON DELETE CASCADE
 );
 
 -- Sample data moved here from controller init

@@ -550,7 +550,7 @@ public class HalamanKelolaLapangan extends JFrame {
 
         form.add(mkLabel("Status")); form.add(Box.createVerticalStrut(8));
         comboStatus = new JComboBox<>(new String[]{
-                Lapangan.STATUS_TERSEDIA, Lapangan.STATUS_PERBAIKAN, Lapangan.STATUS_DIPESAN});
+                Lapangan.STATUS_TERSEDIA, Lapangan.STATUS_PERBAIKAN, Lapangan.STATUS_TIDAK_TERSEDIA});
         comboStatus.setFont(F_INPUT); comboStatus.setBackground(Color.WHITE); comboStatus.setForeground(C_DARK);
         comboStatus.setBorder(BorderFactory.createCompoundBorder(
             BorderFactory.createLineBorder(C_DARK, BORDER_W),

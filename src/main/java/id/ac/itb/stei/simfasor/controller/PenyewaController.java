@@ -1,6 +1,7 @@
 package id.ac.itb.stei.simfasor.controller;
 
 import id.ac.itb.stei.simfasor.model.Penyewa;
+import id.ac.itb.stei.simfasor.util.Database;
 
 import java.sql.Timestamp;
 import java.util.ArrayList;
@@ -21,26 +22,26 @@ public class PenyewaController {
     public PenyewaController() {
         this.listPenyewa = new ArrayList<>();
         this.idCounter = 0;
-        initDataSampel();
+        loadFromDatabase();
     }
 
-    private void initDataSampel() {
-        tambahPenyewa(new Penyewa(
-            generateIdBaru(),
-            "Knee",
-            "Gears",
-            "kneengears@mail.com",
-            "081234567890",
-            "Jl. Peanits No. 67"
-        ));
-        tambahPenyewa(new Penyewa(
-            generateIdBaru(),
-            "Budi",
-            "Aswansixth",
-            "budi@mail.com",
-            "081298765432",
-            "Jl. Asia Afrika No. 69"
-        ));
+    private void loadFromDatabase() {
+        listPenyewa.clear();
+        listPenyewa.addAll(id.ac.itb.stei.simfasor.util.Database.getInstance().loadPenyewa());
+        
+        // Update idCounter to max ID in database to ensure new IDs don't overwrite existing ones
+        idCounter = listPenyewa.stream()
+                .mapToInt(Penyewa::getIdPenyewa)
+                .max()
+                .orElse(0);
+    }
+
+    /**
+     * Refresh data penyewa dari database.
+     * Dipanggil saat UI perlu memastikan data terbaru.
+     */
+    public void refreshFromDatabase() {
+        loadFromDatabase();
     }
 
     public boolean tambahPenyewa(Penyewa penyewa) {
@@ -60,6 +61,12 @@ public class PenyewaController {
             penyewa.setCreatedAt(new Timestamp(System.currentTimeMillis()));
         }
         penyewa.setUpdatedAt(new Timestamp(System.currentTimeMillis()));
+
+        // Save to database
+        if (!Database.getInstance().savePenyewa(penyewa)) {
+            LOGGER.log(Level.WARNING, "Gagal menyimpan penyewa ke database.");
+            return false;
+        }
 
         listPenyewa.add(penyewa);
         LOGGER.log(Level.INFO, "Penyewa berhasil ditambahkan: {0}", penyewa);
@@ -88,6 +95,13 @@ public class PenyewaController {
             if (penyewa.getIdPenyewa() == id) {
                 penyewa.setData(dataBaru);
                 penyewa.setUpdatedAt(new Timestamp(System.currentTimeMillis()));
+                
+                // Save to database
+                if (!Database.getInstance().savePenyewa(penyewa)) {
+                    LOGGER.log(Level.WARNING, "Gagal menyimpan perubahan penyewa ke database.");
+                    return false;
+                }
+                
                 LOGGER.log(Level.INFO, "Penyewa {0} berhasil diperbarui.", id);
                 return true;
             }
@@ -100,6 +114,12 @@ public class PenyewaController {
     public boolean hapusPenyewa(int id) {
         if (id <= 0) {
             LOGGER.log(Level.WARNING, "Gagal hapus: ID tidak valid.");
+            return false;
+        }
+
+        // Delete from database (cascade delete will handle related reservasi & notifikasi)
+        if (!Database.getInstance().deletePenyewa(id)) {
+            LOGGER.log(Level.WARNING, "Gagal menghapus penyewa dari database.");
             return false;
         }
 

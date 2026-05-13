@@ -1,5 +1,53 @@
 package id.ac.itb.stei.simfasor.boundary;
 
+import java.awt.BasicStroke;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.text.NumberFormat;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.Locale;
+
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
+import javax.swing.Timer;
+import javax.swing.border.EmptyBorder;
+import javax.swing.border.LineBorder;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
+import javax.swing.table.JTableHeader;
+
+import com.kitfox.svg.app.beans.SVGIcon;
+
 import id.ac.itb.stei.simfasor.controller.LapanganController;
 import id.ac.itb.stei.simfasor.controller.PenyewaController;
 import id.ac.itb.stei.simfasor.controller.ReservasiController;
@@ -7,22 +55,8 @@ import id.ac.itb.stei.simfasor.model.Lapangan;
 import id.ac.itb.stei.simfasor.model.Penyewa;
 import id.ac.itb.stei.simfasor.model.Reservasi;
 import id.ac.itb.stei.simfasor.util.ScreenManager;
-import com.kitfox.svg.app.beans.SVGIcon;
 
-import javax.swing.*;
-import javax.swing.border.*;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
-import javax.swing.table.*;
-import java.awt.*;
-import java.awt.event.*;
-import java.text.NumberFormat;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.util.List;
-import java.util.Locale;
-
-public class HalamanReservasi extends JFrame {
+public class HalamanReservasi extends JFrame implements ScreenManager.ScreenRefreshListener {
 
     // =========================================================================
     // DESIGN TOKENS
@@ -146,7 +180,38 @@ public class HalamanReservasi extends JFrame {
 
         if (MODE_BUAT.equals(tipeMenu)) {
             loadDataDropdown();
+            // Register untuk notifikasi screen
+            ScreenManager.registerScreenListener("buat-reservasi", this);
         } else {
+            loadDataFilter();
+            tampilkanDaftarStatus();
+            // Register untuk notifikasi screen
+            ScreenManager.registerScreenListener("status-reservasi", this);
+        }
+    }
+
+    /**
+     * Implementasi ScreenRefreshListener - dipanggil saat screen ditampilkan.
+     */
+    @Override
+    public void onScreenShown() {
+        refreshData();
+    }
+
+    /**
+     * Refresh semua data dropdown dan filter ketika halaman ditampilkan.
+     * Dipanggil otomatis ketika user navigasi ke halaman ini.
+     */
+    private void refreshData() {
+        // Refresh data dari database terlebih dahulu
+        reservasiController.refreshFromDatabase();
+        
+        if (MODE_BUAT.equals(tipeMenu)) {
+            comboPenyewa.removeAllItems();
+            comboLapangan.removeAllItems();
+            loadDataDropdown();
+        } else {
+            filterLapangan.removeAllItems();
             loadDataFilter();
             tampilkanDaftarStatus();
         }
@@ -436,6 +501,7 @@ public class HalamanReservasi extends JFrame {
         p.add(t);
         p.add(Box.createVerticalStrut(3));
         p.add(s);
+        p.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
         return p;
     }
 
@@ -518,6 +584,7 @@ public class HalamanReservasi extends JFrame {
         JPanel hr = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         hr.setOpaque(false);
         hr.setAlignmentX(LEFT_ALIGNMENT);
+        hr.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
         JLabel ico = loadIconLabel("buat-reservasi", 16, 16);
         JLabel tit = new JLabel("Detail Reservasi");
         tit.setFont(F_SECTION);
@@ -533,7 +600,9 @@ public class HalamanReservasi extends JFrame {
         JPanel pnlPenyewa = new JPanel();
         pnlPenyewa.setLayout(new BoxLayout(pnlPenyewa, BoxLayout.Y_AXIS));
         pnlPenyewa.setOpaque(false);
-        pnlPenyewa.add(mkLabel("Penyewa"));
+        JLabel lbPenyewa = mkLabel("Penyewa");
+        lbPenyewa.setMaximumSize(new Dimension(Integer.MAX_VALUE, 18)); // ← tambahkan ini
+        pnlPenyewa.add(lbPenyewa);
         pnlPenyewa.add(Box.createVerticalStrut(8));
         comboPenyewa = mkCombo();
         pnlPenyewa.add(comboPenyewa);
@@ -588,6 +657,7 @@ public class HalamanReservasi extends JFrame {
         btnBuat.setAlignmentX(LEFT_ALIGNMENT);
         btnBuat.addActionListener(e -> prosesBuatReservasi());
         form.add(btnBuat);
+        form.add(Box.createVerticalGlue());
 
         DocumentListener dl = new DocumentListener() {
             public void insertUpdate(DocumentEvent e) {
@@ -1134,8 +1204,8 @@ public class HalamanReservasi extends JFrame {
 
             String status = (String) t.getModel().getValueAt(r, 5);
             if (Reservasi.STATUS_PENDING.equals(status)) {
-                wrapper.add(mkIconBtn("check", C_YELLOW, C_DARK));
-                wrapper.add(mkIconBtn("cross", C_PINK, Color.WHITE));
+                wrapper.add(mkIconBtn("sukses", C_YELLOW, C_DARK));
+                wrapper.add(mkIconBtn("delete", C_PINK, Color.WHITE));
             }
             return wrapper;
         }

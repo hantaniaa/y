@@ -15,7 +15,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 
-public class HalamanRiwayat extends JFrame {
+public class HalamanRiwayat extends JFrame implements id.ac.itb.stei.simfasor.util.ScreenManager.ScreenRefreshListener {
 
     private static final Color C_BG = new Color(0xFD, 0xFB, 0xF7);
     private static final Color C_DARK = new Color(0x2B, 0x2D, 0x42);
@@ -80,6 +80,18 @@ public class HalamanRiwayat extends JFrame {
         this.reservasiController = rc;
         initFrame();
         buildUI();
+        tampilkanDataRiwayat();
+        
+        // Register untuk notifikasi screen
+        id.ac.itb.stei.simfasor.util.ScreenManager.registerScreenListener("riwayat", this);
+    }
+
+    /**
+     * Implementasi ScreenRefreshListener - dipanggil saat screen ditampilkan.
+     */
+    @Override
+    public void onScreenShown() {
+        reservasiController.refreshFromDatabase();
         tampilkanDataRiwayat();
     }
 

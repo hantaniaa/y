@@ -26,8 +26,8 @@ public class Lapangan {
     /** Status lapangan sedang dalam perbaikan/maintenance. */
     public static final String STATUS_PERBAIKAN = "Perbaikan";
 
-    /** Status lapangan sudah dipesan / tidak bisa direservasi baru. */
-    public static final String STATUS_DIPESAN   = "Dipesan";
+    /** Status lapangan tidak tersedia / sudah dipesan. */
+    public static final String STATUS_TIDAK_TERSEDIA = "Tidak tersedia";
 
     // -------------------------------------------------------------------------
     // Attribute
