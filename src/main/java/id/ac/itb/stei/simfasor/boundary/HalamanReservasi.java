@@ -1,53 +1,5 @@
 package id.ac.itb.stei.simfasor.boundary;
 
-import java.awt.BasicStroke;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Cursor;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.GridBagLayout;
-import java.awt.GridLayout;
-import java.awt.Rectangle;
-import java.awt.RenderingHints;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.text.NumberFormat;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.util.List;
-import java.util.Locale;
-
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.ImageIcon;
-import javax.swing.JButton;
-import javax.swing.JComboBox;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTable;
-import javax.swing.JTextField;
-import javax.swing.SwingConstants;
-import javax.swing.Timer;
-import javax.swing.border.EmptyBorder;
-import javax.swing.border.LineBorder;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
-import javax.swing.table.DefaultTableCellRenderer;
-import javax.swing.table.DefaultTableModel;
-import javax.swing.table.JTableHeader;
-
-import com.kitfox.svg.app.beans.SVGIcon;
-
 import id.ac.itb.stei.simfasor.controller.LapanganController;
 import id.ac.itb.stei.simfasor.controller.PenyewaController;
 import id.ac.itb.stei.simfasor.controller.ReservasiController;
@@ -55,8 +7,22 @@ import id.ac.itb.stei.simfasor.model.Lapangan;
 import id.ac.itb.stei.simfasor.model.Penyewa;
 import id.ac.itb.stei.simfasor.model.Reservasi;
 import id.ac.itb.stei.simfasor.util.ScreenManager;
+import com.kitfox.svg.app.beans.SVGIcon;
 
-public class HalamanReservasi extends JFrame implements ScreenManager.ScreenRefreshListener {
+import javax.swing.*;
+import javax.swing.border.*;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.table.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.text.NumberFormat;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.Locale;
+
+public class HalamanReservasi extends JFrame {
 
     // =========================================================================
     // DESIGN TOKENS
@@ -124,9 +90,10 @@ public class HalamanReservasi extends JFrame implements ScreenManager.ScreenRefr
     private DefaultTableModel modelTabelStatus;
     private JTable tabelStatus;
 
-    private JPanel panelAlert;
-    private JLabel lblAlertIcon, lblAlertText;
-    private Timer alertTimer;
+    private JPanel panelAlertSukses, panelAlertError;
+    private JLabel lblAlertSuksesText, lblAlertErrorText;
+    private JPanel alertAreaPanel;
+    private Timer alertSuksesTimer;
 
     // =========================================================================
     // Helper: SVG Icons
@@ -180,38 +147,7 @@ public class HalamanReservasi extends JFrame implements ScreenManager.ScreenRefr
 
         if (MODE_BUAT.equals(tipeMenu)) {
             loadDataDropdown();
-            // Register untuk notifikasi screen
-            ScreenManager.registerScreenListener("buat-reservasi", this);
         } else {
-            loadDataFilter();
-            tampilkanDaftarStatus();
-            // Register untuk notifikasi screen
-            ScreenManager.registerScreenListener("status-reservasi", this);
-        }
-    }
-
-    /**
-     * Implementasi ScreenRefreshListener - dipanggil saat screen ditampilkan.
-     */
-    @Override
-    public void onScreenShown() {
-        refreshData();
-    }
-
-    /**
-     * Refresh semua data dropdown dan filter ketika halaman ditampilkan.
-     * Dipanggil otomatis ketika user navigasi ke halaman ini.
-     */
-    private void refreshData() {
-        // Refresh data dari database terlebih dahulu
-        reservasiController.refreshFromDatabase();
-        
-        if (MODE_BUAT.equals(tipeMenu)) {
-            comboPenyewa.removeAllItems();
-            comboLapangan.removeAllItems();
-            loadDataDropdown();
-        } else {
-            filterLapangan.removeAllItems();
             loadDataFilter();
             tampilkanDaftarStatus();
         }
@@ -289,7 +225,8 @@ public class HalamanReservasi extends JFrame implements ScreenManager.ScreenRefr
         JPanel nav = new JPanel();
         nav.setLayout(new BoxLayout(nav, BoxLayout.Y_AXIS));
         nav.setBackground(Color.WHITE);
-        nav.setBorder(new EmptyBorder(16, 24, 284, 16));
+
+        nav.setBorder(new EmptyBorder(16, 24, 40, 16));
 
         String targetActive = MODE_BUAT.equals(tipeMenu) ? "buat-reservasi" : "status-reservasi";
 
@@ -459,25 +396,32 @@ public class HalamanReservasi extends JFrame implements ScreenManager.ScreenRefr
     private JScrollPane buildMainScroll() {
         JPanel konten = new JPanel();
         konten.setLayout(new BoxLayout(konten, BoxLayout.Y_AXIS));
+        konten.setAlignmentX(Component.LEFT_ALIGNMENT);
         konten.setBackground(C_BG);
         konten.setBorder(new EmptyBorder(36, 36, 36, 36));
 
-        konten.add(buildHeading());
-        konten.add(Box.createVerticalStrut(20));
+        JPanel heading = buildHeading();
+        heading.setAlignmentX(LEFT_ALIGNMENT);
+        konten.add(heading);
+        konten.add(Box.createVerticalStrut(12));
 
-        panelAlert = buildAlertBanner();
-        // Gunakan wrapper khusus agar alert tidak melar ke samping secara tidak
-        // proporsional
-        konten.add(wrapInFixed(panelAlert));
-        konten.add(Box.createVerticalStrut(28));
+        JPanel alertArea = buildAlertArea();
+        alertArea.setAlignmentX(LEFT_ALIGNMENT);
+        konten.add(alertArea);
+        konten.add(Box.createVerticalStrut(16));
 
         if (MODE_BUAT.equals(tipeMenu)) {
-            konten.add(buildTwoColumnBuat());
+            JPanel buatPanel = buildTwoColumnBuat();
+            buatPanel.setAlignmentX(LEFT_ALIGNMENT);
+            konten.add(buatPanel);
         } else {
-            konten.add(buildStatusLayout());
+            JPanel statusPanel = buildStatusLayout();
+            statusPanel.setAlignmentX(LEFT_ALIGNMENT);
+            konten.add(statusPanel);
         }
 
         JScrollPane sc = new JScrollPane(konten);
+        sc.getViewport().setScrollMode(JViewport.BLIT_SCROLL_MODE);
         sc.setBorder(null);
         sc.getViewport().setBackground(C_BG);
         sc.getVerticalScrollBar().setUnitIncrement(14);
@@ -501,11 +445,28 @@ public class HalamanReservasi extends JFrame implements ScreenManager.ScreenRefr
         p.add(t);
         p.add(Box.createVerticalStrut(3));
         p.add(s);
-        p.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
         return p;
     }
 
-    private JPanel buildAlertBanner() {
+    private JPanel buildAlertArea() {
+    alertAreaPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 16, 0));
+    alertAreaPanel.setOpaque(false);
+    alertAreaPanel.setAlignmentX(LEFT_ALIGNMENT);
+    alertAreaPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 52));
+
+    panelAlertSukses = buildSingleAlert(C_LIGHT_GREEN, new Color(0x06, 0x5F, 0x46), true);
+    panelAlertError  = buildSingleAlert(C_LIGHT_PINK,  C_PINK,                       false);
+
+    alertAreaPanel.add(panelAlertSukses);
+    alertAreaPanel.add(panelAlertError);
+
+    panelAlertSukses.setVisible(false);
+    panelAlertError.setVisible(false);
+    alertAreaPanel.setVisible(false);
+    return alertAreaPanel;
+}
+
+    private JPanel buildSingleAlert(Color bg, Color iconColor, boolean isSukses) {
         JPanel outer = new JPanel(new BorderLayout()) {
             @Override
             protected void paintComponent(Graphics g) {
@@ -523,59 +484,77 @@ public class HalamanReservasi extends JFrame implements ScreenManager.ScreenRefr
             }
         };
         outer.setOpaque(false);
-        outer.setBackground(C_LIGHT_GREEN);
-
-        // Fix ukuran alert
-        Dimension alertDim = new Dimension(1080, 52);
-        outer.setPreferredSize(alertDim);
-        outer.setMinimumSize(alertDim);
-        outer.setMaximumSize(alertDim);
+        outer.setBackground(bg);
+        outer.setPreferredSize(new Dimension(548, 44));
+        outer.setMaximumSize(new Dimension(548, 44));
 
         JPanel inner = new JPanel(new BorderLayout(10, 0));
         inner.setOpaque(false);
-        inner.setBorder(new EmptyBorder(12, 16, 12, 12));
-        lblAlertIcon = new JLabel();
-        lblAlertIcon.setPreferredSize(new Dimension(28, 28));
-        lblAlertIcon.setHorizontalAlignment(SwingConstants.CENTER);
-        lblAlertText = new JLabel(" ");
-        lblAlertText.setFont(F_ALERT);
-        lblAlertText.setForeground(C_DARK);
+        inner.setBorder(new EmptyBorder(10, 14, 10, 10));
+
+        JLabel lblIcon = new JLabel(isSukses ? "✓" : "!");
+        lblIcon.setFont(new Font(FONT_FAMILY, Font.BOLD, 14));
+        lblIcon.setForeground(iconColor);
+        lblIcon.setPreferredSize(new Dimension(20, 20));
+        lblIcon.setHorizontalAlignment(SwingConstants.CENTER);
+
+        JLabel lblText = new JLabel(" ");
+        lblText.setFont(F_ALERT);
+        lblText.setForeground(C_DARK);
 
         JButton close = new JButton("×");
-        close.setFont(new Font(FONT_FAMILY, Font.BOLD, 18));
+        close.setFont(new Font(FONT_FAMILY, Font.BOLD, 16));
         close.setForeground(C_MUTED);
         close.setBorderPainted(false);
         close.setContentAreaFilled(false);
         close.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        close.addActionListener(e -> sembunyikanAlert());
+        close.addActionListener(e -> {
+            outer.setVisible(false);
+            refreshAlertArea();
+        });
 
-        inner.add(lblAlertIcon, BorderLayout.WEST);
-        inner.add(lblAlertText, BorderLayout.CENTER);
-        inner.add(close, BorderLayout.EAST);
+        inner.add(lblIcon, BorderLayout.WEST);
+        inner.add(lblText, BorderLayout.CENTER);
+        inner.add(close,   BorderLayout.EAST);
         outer.add(inner, BorderLayout.CENTER);
-        outer.setVisible(false);
+
+        if (isSukses) lblAlertSuksesText = lblText;
+        else          lblAlertErrorText  = lblText;
+
         return outer;
     }
+
+private void refreshAlertArea() {
+    boolean anyVisible = panelAlertSukses.isVisible() || panelAlertError.isVisible();
+    alertAreaPanel.setVisible(anyVisible);
+    alertAreaPanel.revalidate();
+    alertAreaPanel.repaint();
+}
 
     // =========================================================================
     // LAYOUT: BUAT RESERVASI
     // =========================================================================
     private JPanel buildTwoColumnBuat() {
-        // FIX: Menggunakan FlowLayout murni agar ukuran form tidak di-stretch oleh
-        // Parent
-        JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        p.setOpaque(false);
-        p.setAlignmentX(LEFT_ALIGNMENT);
+        JPanel wrapper = new JPanel();
+        wrapper.setLayout(new BoxLayout(wrapper, BoxLayout.X_AXIS));
+        wrapper.setOpaque(false);
+        wrapper.setAlignmentX(Component.LEFT_ALIGNMENT);
+        wrapper.setPreferredSize(new Dimension(1120, 430));
+        wrapper.setMaximumSize(new Dimension(1120, 430));
 
-        p.add(buildFormDetailReservasi());
-        p.add(Box.createHorizontalStrut(24));
-        p.add(buildCardRingkasan());
+        JPanel left = buildFormDetailReservasi();
+        JPanel right = buildCardRingkasan();
 
-        return p;
+        wrapper.add(left);
+        wrapper.add(Box.createHorizontalStrut(28));
+        wrapper.add(right);
+
+        return wrapper;
     }
 
     private JPanel buildFormDetailReservasi() {
-        JPanel shadow = createShadowCard(C_LAVENDER, new Dimension(680, 420));
+        JPanel shadow = createShadowCard(C_LAVENDER, new Dimension(760, 430));
+
         JPanel form = new JPanel();
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
         form.setOpaque(false);
@@ -584,7 +563,6 @@ public class HalamanReservasi extends JFrame implements ScreenManager.ScreenRefr
         JPanel hr = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         hr.setOpaque(false);
         hr.setAlignmentX(LEFT_ALIGNMENT);
-        hr.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
         JLabel ico = loadIconLabel("buat-reservasi", 16, 16);
         JLabel tit = new JLabel("Detail Reservasi");
         tit.setFont(F_SECTION);
@@ -592,85 +570,81 @@ public class HalamanReservasi extends JFrame implements ScreenManager.ScreenRefr
         hr.add(ico);
         hr.add(tit);
         form.add(hr);
-        form.add(Box.createVerticalStrut(16));
+        form.add(Box.createVerticalStrut(12));
 
+        // BARIS 1: Penyewa & Lapangan
         JPanel row1 = new JPanel(new GridLayout(1, 2, 20, 0));
         row1.setOpaque(false);
         row1.setAlignmentX(LEFT_ALIGNMENT);
-        JPanel pnlPenyewa = new JPanel();
-        pnlPenyewa.setLayout(new BoxLayout(pnlPenyewa, BoxLayout.Y_AXIS));
+        
+        JPanel pnlPenyewa = new JPanel(new BorderLayout(0, 8));
         pnlPenyewa.setOpaque(false);
-        JLabel lbPenyewa = mkLabel("Penyewa");
-        lbPenyewa.setMaximumSize(new Dimension(Integer.MAX_VALUE, 18)); // ← tambahkan ini
-        pnlPenyewa.add(lbPenyewa);
-        pnlPenyewa.add(Box.createVerticalStrut(8));
+        pnlPenyewa.add(mkLabel("Penyewa"), BorderLayout.NORTH);
         comboPenyewa = mkCombo();
-        pnlPenyewa.add(comboPenyewa);
+        pnlPenyewa.add(comboPenyewa, BorderLayout.CENTER);
 
-        JPanel pnlLapangan = new JPanel();
-        pnlLapangan.setLayout(new BoxLayout(pnlLapangan, BoxLayout.Y_AXIS));
+        JPanel pnlLapangan = new JPanel(new BorderLayout(0, 8));
         pnlLapangan.setOpaque(false);
-        pnlLapangan.add(mkLabel("Lapangan (hanya tersedia)"));
-        pnlLapangan.add(Box.createVerticalStrut(8));
+        pnlLapangan.add(mkLabel("Lapangan (hanya tersedia)"), BorderLayout.NORTH);
         comboLapangan = mkCombo();
-        pnlLapangan.add(comboLapangan);
+        pnlLapangan.add(comboLapangan, BorderLayout.CENTER);
 
         row1.add(pnlPenyewa);
         row1.add(pnlLapangan);
-        row1.setMaximumSize(new Dimension(Integer.MAX_VALUE, 60));
+        row1.setMaximumSize(new Dimension(Integer.MAX_VALUE, 72));
         form.add(row1);
-        form.add(Box.createVerticalStrut(16));
+        form.add(Box.createVerticalStrut(12));
 
+        // BARIS 2: Tanggal & Jam
         JPanel row2 = new JPanel(new GridLayout(1, 2, 20, 0));
         row2.setOpaque(false);
         row2.setAlignmentX(LEFT_ALIGNMENT);
-        JPanel pnlTgl = new JPanel();
-        pnlTgl.setLayout(new BoxLayout(pnlTgl, BoxLayout.Y_AXIS));
+        
+        JPanel pnlTgl = new JPanel(new BorderLayout(0, 8));
         pnlTgl.setOpaque(false);
-        pnlTgl.add(mkLabel("Tanggal"));
-        pnlTgl.add(Box.createVerticalStrut(8));
+        pnlTgl.add(mkLabel("Tanggal"), BorderLayout.NORTH);
         fieldTanggal = mkInput("YYYY-MM-DD");
-        pnlTgl.add(fieldTanggal);
+        pnlTgl.add(fieldTanggal, BorderLayout.CENTER);
 
-        JPanel pnlJam = new JPanel();
-        pnlJam.setLayout(new BoxLayout(pnlJam, BoxLayout.Y_AXIS));
+        JPanel pnlJam = new JPanel(new BorderLayout(0, 8));
         pnlJam.setOpaque(false);
-        pnlJam.add(mkLabel("Jam Mulai"));
-        pnlJam.add(Box.createVerticalStrut(8));
+        pnlJam.add(mkLabel("Jam Mulai"), BorderLayout.NORTH);
         fieldJam = mkInput("HH:MM");
-        pnlJam.add(fieldJam);
+        pnlJam.add(fieldJam, BorderLayout.CENTER);
 
         row2.add(pnlTgl);
         row2.add(pnlJam);
-        row2.setMaximumSize(new Dimension(Integer.MAX_VALUE, 60));
+        row2.setMaximumSize(new Dimension(Integer.MAX_VALUE, 72));
         form.add(row2);
-        form.add(Box.createVerticalStrut(16));
+        form.add(Box.createVerticalStrut(12));
 
-        form.add(mkLabel("Durasi (jam)"));
-        form.add(Box.createVerticalStrut(8));
+        // BARIS 3: Durasi
+        JPanel pnlDurasi = new JPanel(new BorderLayout(0, 8));
+        pnlDurasi.setOpaque(false);
+        pnlDurasi.setAlignmentX(LEFT_ALIGNMENT);
+        pnlDurasi.setMaximumSize(new Dimension(Integer.MAX_VALUE, 72)); 
+        pnlDurasi.add(mkLabel("Durasi (jam)"), BorderLayout.NORTH);
         fieldDurasi = mkInput("Contoh: 2");
-        form.add(fieldDurasi);
+        pnlDurasi.add(fieldDurasi, BorderLayout.CENTER);
+
+        form.add(pnlDurasi);
+
         form.add(Box.createVerticalStrut(24));
 
+        // TOMBOL BUAT RESERVASI
         NeoBrutalButton btnBuat = new NeoBrutalButton("Buat Reservasi", C_BLUE, Color.WHITE, F_BTN_PRIMARY, 2);
-        btnBuat.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        btnBuat.setPreferredSize(new Dimension(100, 46));
+        btnBuat.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
         btnBuat.setAlignmentX(LEFT_ALIGNMENT);
         btnBuat.addActionListener(e -> prosesBuatReservasi());
+
         form.add(btnBuat);
-        form.add(Box.createVerticalGlue());
 
+        // LISTENERS
         DocumentListener dl = new DocumentListener() {
-            public void insertUpdate(DocumentEvent e) {
-                updateRingkasan();
-            }
-
-            public void removeUpdate(DocumentEvent e) {
-                updateRingkasan();
-            }
-
-            public void changedUpdate(DocumentEvent e) {
-                updateRingkasan();
-            }
+            public void insertUpdate(DocumentEvent e) { updateRingkasan(); }
+            public void removeUpdate(DocumentEvent e) { updateRingkasan(); }
+            public void changedUpdate(DocumentEvent e) { updateRingkasan(); }
         };
         fieldTanggal.getDocument().addDocumentListener(dl);
         fieldJam.getDocument().addDocumentListener(dl);
@@ -683,7 +657,8 @@ public class HalamanReservasi extends JFrame implements ScreenManager.ScreenRefr
     }
 
     private JPanel buildCardRingkasan() {
-        JPanel shadow = createShadowCard(Color.WHITE, new Dimension(380, 420));
+        JPanel shadow = createShadowCard(Color.WHITE, new Dimension(320, 430));
+
         JPanel card = new JPanel(new BorderLayout());
         card.setOpaque(false);
 
@@ -713,7 +688,8 @@ public class HalamanReservasi extends JFrame implements ScreenManager.ScreenRefr
         JPanel totPanel = new JPanel(new BorderLayout());
         totPanel.setBackground(C_LIGHT_GREEN);
         totPanel.setBorder(new EmptyBorder(12, 16, 12, 16));
-        totPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 70));
+        totPanel.setMaximumSize(new Dimension(280, 86));
+        totPanel.setPreferredSize(new Dimension(280, 86));
         JLabel lTot = new JLabel("TOTAL BIAYA");
         lTot.setFont(new Font(FONT_FAMILY, Font.BOLD, 10));
         lTot.setForeground(C_DARK);
@@ -736,7 +712,7 @@ public class HalamanReservasi extends JFrame implements ScreenManager.ScreenRefr
     private JLabel addSummaryRow(JPanel parent, String label, String val, boolean boldVal) {
         JPanel row = new JPanel(new BorderLayout());
         row.setOpaque(false);
-        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
         JLabel l = new JLabel(label);
         l.setFont(F_TD);
         l.setForeground(C_MUTED);
@@ -750,9 +726,9 @@ public class HalamanReservasi extends JFrame implements ScreenManager.ScreenRefr
         JPanel line = new JPanel();
         line.setBackground(C_STRIPE);
         line.setMaximumSize(new Dimension(Integer.MAX_VALUE, 1));
-        parent.add(Box.createVerticalStrut(8));
+        parent.add(Box.createVerticalStrut(6));
         parent.add(line);
-        parent.add(Box.createVerticalStrut(8));
+        parent.add(Box.createVerticalStrut(6));
         return v;
     }
 
@@ -1037,6 +1013,8 @@ public class HalamanReservasi extends JFrame implements ScreenManager.ScreenRefr
         JLabel l = new JLabel(text);
         l.setFont(F_LABEL);
         l.setForeground(C_DARK);
+        l.setAlignmentX(Component.LEFT_ALIGNMENT);
+        l.setHorizontalAlignment(SwingConstants.LEFT);
         return l;
     }
 
@@ -1048,7 +1026,8 @@ public class HalamanReservasi extends JFrame implements ScreenManager.ScreenRefr
         f.setToolTipText(tip);
         f.setBorder(BorderFactory.createCompoundBorder(new LineBorder(C_DARK, BORDER_W, false),
                 new EmptyBorder(4, 10, 4, 10)));
-        f.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        f.setPreferredSize(new Dimension(100, 44));
+        f.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
         return f;
     }
 
@@ -1059,7 +1038,8 @@ public class HalamanReservasi extends JFrame implements ScreenManager.ScreenRefr
         c.setForeground(C_DARK);
         c.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(C_DARK, BORDER_W),
                 new EmptyBorder(4, 10, 4, 10)));
-        c.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        c.setPreferredSize(new Dimension(100, 44));
+        c.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
         return c;
     }
 
@@ -1092,34 +1072,30 @@ public class HalamanReservasi extends JFrame implements ScreenManager.ScreenRefr
     }
 
     private void tampilkanAlertSukses(String msg) {
-        panelAlert.setBackground(C_LIGHT_GREEN);
-        lblAlertIcon.setText("✓");
-        lblAlertIcon.setForeground(new Color(0x06, 0x5F, 0x46));
-        lblAlertText.setText(msg);
-        panelAlert.setVisible(true);
-        scheduleHide(4000);
+        lblAlertSuksesText.setText(msg);
+        panelAlertSukses.setVisible(true);
+        refreshAlertArea();
+
+        if (alertSuksesTimer != null) alertSuksesTimer.stop();
+        alertSuksesTimer = new Timer(4000, e -> {
+            panelAlertSukses.setVisible(false);
+            refreshAlertArea();
+        });
+        alertSuksesTimer.setRepeats(false);
+        alertSuksesTimer.start();
     }
 
     private void tampilkanAlertError(String msg) {
-        panelAlert.setBackground(C_LIGHT_PINK);
-        lblAlertIcon.setText("!");
-        lblAlertIcon.setForeground(C_PINK);
-        lblAlertText.setText(msg);
-        panelAlert.setVisible(true);
+        lblAlertErrorText.setText(msg);
+        panelAlertError.setVisible(true);
+        refreshAlertArea();
     }
 
     private void sembunyikanAlert() {
-        panelAlert.setVisible(false);
-        if (alertTimer != null)
-            alertTimer.stop();
-    }
-
-    private void scheduleHide(int ms) {
-        if (alertTimer != null)
-            alertTimer.stop();
-        alertTimer = new Timer(ms, e -> panelAlert.setVisible(false));
-        alertTimer.setRepeats(false);
-        alertTimer.start();
+        panelAlertSukses.setVisible(false);
+        panelAlertError.setVisible(false);
+        refreshAlertArea();
+        if (alertSuksesTimer != null) alertSuksesTimer.stop();
     }
 
     private void setupTableStyle(JTable table) {
@@ -1204,8 +1180,8 @@ public class HalamanReservasi extends JFrame implements ScreenManager.ScreenRefr
 
             String status = (String) t.getModel().getValueAt(r, 5);
             if (Reservasi.STATUS_PENDING.equals(status)) {
-                wrapper.add(mkIconBtn("sukses", C_YELLOW, C_DARK));
-                wrapper.add(mkIconBtn("delete", C_PINK, Color.WHITE));
+                wrapper.add(mkIconBtn("check", C_YELLOW, C_DARK));
+                wrapper.add(mkIconBtn("cross", C_PINK, Color.WHITE));
             }
             return wrapper;
         }

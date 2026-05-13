@@ -88,6 +88,7 @@ public class HalamanKelolaLapangan extends JFrame {
         try {
             String res = "/images/icons/" + name + ".svg";
             java.net.URL url = getClass().getResource(res);
+
             if (url != null) {
                 SVGIcon icon = new SVGIcon();
                 icon.setSvgURI(url.toURI());
@@ -649,7 +650,7 @@ public class HalamanKelolaLapangan extends JFrame {
         tabelLapangan.getColumnModel().getColumn(0).setMaxWidth(60);
         tabelLapangan.getColumnModel().getColumn(1).setPreferredWidth(230);
         tabelLapangan.getColumnModel().getColumn(2).setPreferredWidth(150);
-        tabelLapangan.getColumnModel().getColumn(3).setPreferredWidth(120);
+        tabelLapangan.getColumnModel().getColumn(3).setPreferredWidth(140);
         tabelLapangan.getColumnModel().getColumn(4).setPreferredWidth(100);
 
         tabelLapangan.addMouseListener(new MouseAdapter() {
@@ -662,8 +663,17 @@ public class HalamanKelolaLapangan extends JFrame {
                 Lapangan l = daftar.get(baris);
                 Rectangle cr = tabelLapangan.getCellRect(baris, kolom, false);
                 int relX = e.getX() - cr.x;
-                if (relX < cr.width / 2) isiFormUntukEdit(l);
-                else konfirmasiHapus(l.getIdLapangan());
+                int editStart = 6;
+                int editEnd   = 34;
+
+                int deleteStart = 40;
+                int deleteEnd   = 68;
+
+                if (relX >= editStart && relX <= editEnd) {
+                    isiFormUntukEdit(l);
+                } else if (relX >= deleteStart && relX <= deleteEnd) {
+                    konfirmasiHapus(l.getIdLapangan());
+                }
             }
         });
 
@@ -721,7 +731,10 @@ public class HalamanKelolaLapangan extends JFrame {
             wrapper.setBackground(r % 2 == 0 ? Color.WHITE : C_STRIPE);
             wrapper.setBorder(BorderFactory.createMatteBorder(0, 0, BORDER_W, BORDER_W, C_DARK));
 
-            int badgeW = status.equals(Lapangan.STATUS_TERSEDIA) ? 76 : (status.equals(Lapangan.STATUS_PERBAIKAN) ? 86 : 76);
+            int badgeW = status.equals(Lapangan.STATUS_TERSEDIA)       ? 76
+           : status.equals(Lapangan.STATUS_PERBAIKAN)      ? 86
+           : status.equals(Lapangan.STATUS_TIDAK_TERSEDIA) ? 114 
+           : 76;
 
             JLabel badge = new JLabel(status, SwingConstants.CENTER) {
                 @Override protected void paintComponent(Graphics g) {
@@ -745,7 +758,10 @@ public class HalamanKelolaLapangan extends JFrame {
                     super.paintComponent(g);
                 }
             };
-            badge.setFont(F_BADGE); badge.setForeground(C_DARK); badge.setOpaque(false);
+
+            badge.setFont(F_BADGE);
+            badge.setForeground(status.equals(Lapangan.STATUS_TIDAK_TERSEDIA) ? Color.WHITE : C_DARK);
+            badge.setOpaque(false);
             
             Dimension bDim = new Dimension(badgeW, 28);
             badge.setPreferredSize(bDim);
